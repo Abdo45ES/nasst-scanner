@@ -1,0 +1,17 @@
+# NASST Scanner - runtime dependencies
+Flask>=3.0,<4
+Flask-WTF>=1.2,<2          # CSRF protection
+python-dotenv>=1.0
+pyotp>=2.9                 # TOTP two-factor authentication
+qrcode>=7.4                # 2FA QR codes (SVG, no Pillow needed)
+reportlab>=4.0             # PDF reports
+pypdf>=4.0                 # PDF encryption
+cryptography>=42           # AES-256 for PDFs, encryption of 2FA secrets
+requests>=2.31             # NVD CVE lookups
+gunicorn>=21; platform_system != "Windows"    # production server (Linux/macOS)
+waitress>=3.0; platform_system == "Windows"   # production server (Windows)
+
+# Optional: encrypt the whole database at rest with SQLCipher.
+# Install ONE of these and set DB_ENCRYPTION_KEY in .env
+#   pip install sqlcipher3-binary     (Linux)
+#   pip install sqlcipher3-wheels     (Windows / macOS)
