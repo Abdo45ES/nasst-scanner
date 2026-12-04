@@ -1,0 +1,27 @@
+{% extends 'auth/_layout.html' %}
+{% block title %}Two-factor check{% endblock %}
+{% block content %}
+{% if use_backup %}
+<h2>Enter a backup code</h2>
+<p>Use one of the backup codes you saved when you turned on two-factor authentication. Each code works once.</p>
+<form method="post" action="{{ url_for('two_factor.verify', method='backup') }}">
+  {{ csrf() }}
+  <label class="field"><span>Backup code</span>
+    <input class="code-input" type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="12" placeholder="XXXXX-XXXXX" autofocus>
+  </label>
+  <div class="form-actions"><button class="btn primary block" type="submit">Verify and sign in</button></div>
+</form>
+<div class="auth-links"><a href="{{ url_for('two_factor.verify') }}">Use the authenticator app instead</a><a href="{{ url_for('auth.login') }}">Cancel</a></div>
+{% else %}
+<h2>Two-factor check</h2>
+<p>Enter the 6-digit code from your authenticator app.</p>
+<form method="post" action="{{ url_for('two_factor.verify') }}">
+  {{ csrf() }}
+  <label class="field"><span>Verification code</span>
+    <input class="code-input" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="7" placeholder="000000" autofocus>
+  </label>
+  <div class="form-actions"><button class="btn primary block" type="submit">Verify and sign in</button></div>
+</form>
+<div class="auth-links"><a href="{{ url_for('two_factor.verify', method='backup') }}">Use a backup code</a><a href="{{ url_for('auth.login') }}">Cancel</a></div>
+{% endif %}
+{% endblock %}

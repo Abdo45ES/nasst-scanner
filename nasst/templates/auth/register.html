@@ -1,0 +1,25 @@
+{% extends 'auth/_layout.html' %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+<h2>Create an account</h2>
+<p>New accounts can run scans and keep their own reports.</p>
+<form method="post">
+  {{ csrf() }}
+  <label class="field"><span>Username</span>
+    <input type="text" name="username" value="{{ form.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}" autofocus>
+    <small>3 to 32 letters, numbers, dots, dashes or underscores.</small>
+  </label>
+  <label class="field"><span>Email</span>
+    <input type="email" name="email" value="{{ form.email }}" autocomplete="email" required maxlength="254">
+  </label>
+  <label class="field"><span>Password</span>
+    <input type="password" id="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128">
+  </label>
+  {{ password_rules('password') }}
+  <label class="field"><span>Repeat the password</span>
+    <input type="password" name="confirm_password" autocomplete="new-password" required maxlength="128">
+  </label>
+  <div class="form-actions"><button class="btn primary block" type="submit">Create account</button></div>
+</form>
+<div class="auth-links"><a href="{{ url_for('auth.login') }}">Already have an account? Sign in</a></div>
+{% endblock %}

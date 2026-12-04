@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - NASST Scanner</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% from '_macros.html' import csrf, password_rules %}
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <span class="brand-mark">{{ icon('shield-check') }}</span>
+      <span>NASST<small>Network security scanner</small></span>
+    </a>
+    <div>
+      <h1>Know what is on your network, and what is wrong with it.</h1>
+      <ul>
+        <li>{{ icon('network') }}<span>Find every device that answers on a network range.</span></li>
+        <li>{{ icon('ports') }}<span>See which ports are open and what is listening on them.</span></li>
+        <li>{{ icon('vulnerability') }}<span>Check services for weak encryption, risky exposure and known CVEs.</span></li>
+        <li>{{ icon('report') }}<span>Keep the evidence in password-protected PDF reports.</span></li>
+      </ul>
+    </div>
+    <p class="legal">Scan only systems you own or have written permission to test.</p>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      {% include '_flashes.html' %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends 'auth/_layout.html' %}
+{% block title %}Reset your password{% endblock %}
+{% block content %}
+<h2>Reset your password</h2>
+<p>Enter the email address of your account and we will send a link that works for one hour.</p>
+{% if not mail_ready %}
+<div class="note">{{ icon('info') }}<span>This server has no outgoing e-mail set up. The reset link is written to the server log instead, or an administrator can set a temporary password for you.</span></div>
+{% endif %}
+<form method="post" class="stack">
+  {{ csrf() }}
+  <label class="field"><span>Email</span>
+    <input type="email" name="email" autocomplete="email" required maxlength="254" autofocus>
+  </label>
+  <div class="form-actions"><button class="btn primary block" type="submit">Send reset link</button></div>
+</form>
+<div class="auth-links"><a href="{{ url_for('auth.login') }}">Back to sign in</a></div>
+{% endblock %}

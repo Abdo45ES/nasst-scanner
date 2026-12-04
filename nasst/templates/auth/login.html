@@ -1,0 +1,21 @@
+{% extends 'auth/_layout.html' %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h2>Sign in</h2>
+<p>Use your NASST Scanner account.</p>
+<form method="post" autocomplete="on">
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <label class="field"><span>Username or email</span>
+    <input type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus maxlength="254">
+  </label>
+  <label class="field"><span>Password</span>
+    <input type="password" name="password" autocomplete="current-password" required maxlength="128">
+  </label>
+  <div class="form-actions"><button class="btn primary block" type="submit">Sign in</button></div>
+</form>
+<div class="auth-links">
+  <a href="{{ url_for('auth.forgot') }}">Forgot your password?</a>
+  {% if registration_open %}<a href="{{ url_for('auth.register') }}">Create an account</a>{% endif %}
+</div>
+{% endblock %}

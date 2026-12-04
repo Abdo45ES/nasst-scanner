@@ -1,0 +1,17 @@
+{% extends 'auth/_layout.html' %}
+{% block title %}Choose a new password{% endblock %}
+{% block content %}
+<h2>Choose a new password</h2>
+<p>You will be signed out on every device and can sign in with the new password.</p>
+<form method="post">
+  {{ csrf() }}
+  <label class="field"><span>New password</span>
+    <input type="password" id="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128" autofocus>
+  </label>
+  {{ password_rules('password') }}
+  <label class="field"><span>Repeat the new password</span>
+    <input type="password" name="confirm_password" autocomplete="new-password" required maxlength="128">
+  </label>
+  <div class="form-actions"><button class="btn primary block" type="submit">Change password</button></div>
+</form>
+{% endblock %}
