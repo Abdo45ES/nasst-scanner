@@ -1,0 +1,41 @@
+{% set s = result.summary %}
+<section class="panel section">
+  <div class="facts">
+    <div><div class="k">Open ports</div><div class="v">{{ s.open_ports }} on {{ s.hosts_up }} host{{ '' if s.hosts_up == 1 else 's' }}</div></div>
+    <div><div class="k">Method</div><div class="v">{{ result.scan_type }}</div></div>
+    <div><div class="k">Ports</div><div class="v">{{ options.ports_label or '-' }}</div></div>
+    <div><div class="k">Duration</div><div class="v">{{ result.duration|duration }}</div></div>
+  </div>
+</section>
+{% for host in result.hosts %}
+<section class="panel section">
+  <div class="host-head">
+    <span class="device">{{ icon('server') }}</span>
+    <span class="grow"><span class="ip">{{ host.ip }}</span>{% if host.hostname %} <span class="muted">{{ host.hostname }}</span>{% endif %}
+      {% if host.os or host.vendor %}<span class="sub muted small">{{ [host.os, host.vendor]|select|join(', ') }}</span>{% endif %}</span>
+    {% if is_owner %}<a class="btn sm" href="{{ url_for('scans.vulnerability', target=host.ip) }}">Check for weaknesses</a>{% endif %}
+  </div>
+  {% if host.ports %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Port</th><th>State</th><th>Service</th><th>Software</th></tr></thead>
+      <tbody>
+      {% for p in host.ports %}
+        <tr>
+          <td class="mono nowrap">{{ p.port }}/{{ p.protocol }}</td>
+          <td><span class="chip{{ ' open' if p.state == 'open' }}">{{ p.state }}</span></td>
+          <td>{{ p.service }}{% if p.tunnel %} <span class="muted">over {{ 'TLS' if p.tunnel == 'ssl' else p.tunnel|upper }}</span>{% endif %}</td>
+          <td>{{ [p.product, p.version]|select|join(' ') or '-' }}{% if p.extrainfo %}<span class="sub">{{ p.extrainfo }}</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No open ports in the scanned set.</div>
+  {% endif %}
+  {% if host.hidden %}<div class="pager"><span>Not listed: {% for state, n in host.hidden.items() %}{{ '{:,}'.format(n) }} {{ state }}{{ ', ' if not loop.last }}{% endfor %}</span></div>{% endif %}
+</section>
+{% else %}
+<section class="panel section"><div class="empty"><h3>No host answered</h3><p>Run the scan again with "Skip host discovery" if the target blocks ping.</p></div></section>
+{% endfor %}

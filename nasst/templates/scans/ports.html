@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% import 'scans/_form_parts.html' as parts with context %}
+{% from '_macros.html' import csrf %}
+{% block title %}Port scan{% endblock %}
+{% block lead %}<p>Find the open ports on one or more hosts and identify the software listening on each.</p>{% endblock %}
+{% block content %}
+{{ parts.engine_notes(nmap) }}
+<div class="grid split-form">
+  <section class="panel">
+    <div class="panel-head"><h2>New port scan</h2></div>
+    <form class="panel-body" method="post">
+      {{ csrf() }}
+      {{ parts.target_field(form, '192.168.1.10', 'An IP address, hostname, range or small network. Up to 256 addresses.') }}
+      {{ parts.ports_field(form, presets) }}
+      <fieldset>
+        <legend>Method</legend>
+        {% set chosen = form.get('scan_type', 'syn' if nmap.privileged else 'connect') %}
+        <label class="choice"><input type="radio" name="scan_type" value="connect"{{ ' checked' if chosen == 'connect' }}>
+          <span><b>TCP connect</b><small>Completes each connection. Works without special privileges.</small></span></label>
+        <label class="choice"><input type="radio" name="scan_type" value="syn"{{ ' checked' if chosen == 'syn' }}{{ ' disabled' if not nmap.privileged }}>
+          <span><b>TCP SYN</b><small>Faster and quieter half-open scan.{{ ' Needs raw-socket privileges.' if not nmap.privileged }}</small></span></label>
+        <label class="choice"><input type="radio" name="scan_type" value="udp"{{ ' checked' if chosen == 'udp' }}{{ ' disabled' if not nmap.privileged }}>
+          <span><b>UDP</b><small>Finds DNS, SNMP, DHCP and similar services. Slow: keep the port list short.{{ ' Needs raw-socket privileges.' if not nmap.privileged }}</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Options</legend>
+        <label class="check"><input type="checkbox" name="service_detection"{{ parts.is_on(form, 'service_detection', true) }}>
+          <span>Identify services and versions<small>Probes each open port to name the software behind it.</small></span></label>
+        <label class="check"><input type="checkbox" name="os_detection"{{ parts.is_on(form, 'os_detection', false) }}{{ ' disabled' if not nmap.privileged }}>
+          <span>Guess the operating system<small>{{ 'Uses TCP/IP fingerprinting.' if nmap.privileged else 'Needs raw-socket privileges.' }}</small></span></label>
+        <label class="check"><input type="checkbox" name="skip_ping"{{ parts.is_on(form, 'skip_ping', false) }}>
+          <span>Skip host discovery<small>Scan even if the host does not answer ping. Use for firewalled hosts.</small></span></label>
+      </fieldset>
+      <label class="field"><span>Speed</span>
+        {% set timing = form.get('timing', 'fast') %}
+        <select name="timing">
+          <option value="fast"{{ ' selected' if timing == 'fast' }}>Fast (reliable local networks)</option>
+          <option value="normal"{{ ' selected' if timing == 'normal' }}>Normal</option>
+          <option value="polite"{{ ' selected' if timing == 'polite' }}>Polite (slow, light on the target)</option>
+        </select>
+      </label>
+      {{ parts.consent(scope_private) }}
+      <div class="form-actions"><button class="btn primary" type="submit"{{ ' disabled' if not nmap.available }}>{{ icon('play', 'sm') }} Start port scan</button></div>
+    </form>
+  </section>
+  <div class="stack">
+    {{ parts.recent_panel(recent, loads, 'port') }}
+    <section class="panel">
+      <div class="panel-head"><h2>Reading the results</h2></div>
+      <div class="kv small">
+        <span><span class="chip open">open</span></span><span>A service accepted the connection.</span>
+        <span><span class="chip">filtered</span></span><span>A firewall dropped the probe, so the state is unknown.</span>
+        <span><span class="chip">closed</span></span><span>The host answered, but nothing listens on the port.</span>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

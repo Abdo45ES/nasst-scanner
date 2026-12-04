@@ -1,0 +1,64 @@
+{% set posted = request.method == 'POST' %}
+
+{% macro is_on(form, name, default) %}{% if (posted and form.get(name) == 'on') or (not posted and default) %} checked{% endif %}{% endmacro %}
+
+{% macro target_field(form, placeholder, hint) %}
+<label class="field"><span>Target</span>
+  <input class="mono" type="text" name="target" value="{{ form.get('target', '') }}" placeholder="{{ placeholder }}" required maxlength="400" autocapitalize="none" spellcheck="false" autocomplete="off" autofocus>
+  <small>{{ hint }}</small>
+</label>
+{% endmacro %}
+
+{% macro ports_field(form, presets) %}
+{% set chosen = form.get('ports', 'top100') %}
+<label class="field"><span>Ports</span>
+  <select name="ports" data-reveal="custom-ports" data-reveal-value="custom">
+    {% for key, preset in presets.items() %}<option value="{{ key }}"{{ ' selected' if chosen == key }}>{{ preset[0] }}</option>{% endfor %}
+    <option value="custom"{{ ' selected' if chosen == 'custom' }}>Choose ports</option>
+  </select>
+</label>
+<label class="field hidden" id="custom-ports"><span>Ports to scan</span>
+  <input class="mono" type="text" name="custom_ports" value="{{ form.get('custom_ports', '') }}" placeholder="22,80,443,8000-8100" maxlength="400" pattern="[0-9,\- ]+">
+  <small>Single ports and ranges, separated by commas.</small>
+</label>
+{% endmacro %}
+
+{% macro consent(scope_private) %}
+<label class="check consent">
+  <input type="checkbox" name="authorised" required>
+  <span>I own this target or have permission to scan it.
+    <small>Scanning systems without permission is illegal in most countries.{% if scope_private %} This server only scans private and local addresses.{% endif %}</small></span>
+</label>
+{% endmacro %}
+
+{% macro recent_panel(recent, loads, kind) %}
+<section class="panel">
+  <div class="panel-head"><h2>Your last scans of this kind</h2></div>
+  {% if recent %}
+  <table>
+    <tbody>
+    {% for scan in recent %}
+      {% set s = loads(scan.summary) %}
+      <tr>
+        <td><a class="target" href="{{ url_for('scans.detail', scan_id=scan.id) }}">{{ scan.target }}</a><span class="sub">{{ scan.created_at|dt }}</span></td>
+        <td class="right nowrap">
+          {% if scan.status != 'completed' or not s %}<span class="badge {{ scan.status }}">{{ scan.status|capitalize }}</span>
+          {% elif kind == 'network' %}{{ s.hosts_up }} host{{ '' if s.hosts_up == 1 else 's' }}
+          {% elif kind == 'port' %}{{ s.open_ports }} open
+          {% else %}<span class="sev {{ s.rating_level }}">{{ s.rating }}</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">Nothing here yet. Results appear after your first scan.</div>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% macro engine_notes(nmap) %}
+{% if not nmap.available %}
+<div class="flashes"><div class="flash error">{{ icon('alert') }}<span>nmap is not installed on this server. Install it with <code>sudo apt install nmap</code>, then restart the app.</span></div></div>
+{% endif %}
+{% endmacro %}

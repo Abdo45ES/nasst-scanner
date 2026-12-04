@@ -1,0 +1,34 @@
+{% set s = result.summary %}
+{% set device_icons = {'Printer': 'printer', 'Camera': 'camera', 'Network device': 'router', 'Phone or tablet': 'phone', 'IoT device': 'chip', 'Raspberry Pi': 'chip', 'Linux server': 'server', 'Windows server': 'server', 'Web server': 'server', 'NAS': 'server', 'Virtual machine': 'server'} %}
+<section class="panel section">
+  <div class="facts">
+    <div><div class="k">Live hosts</div><div class="v">{{ s.hosts_up }} of {{ '{:,}'.format(s.addresses_scanned) }} addresses</div></div>
+    <div><div class="k">Depth</div><div class="v">{{ 'Detailed profile' if result.mode == 'detailed' else 'Quick sweep' }}</div></div>
+    <div><div class="k">Duration</div><div class="v">{{ result.duration|duration }}</div></div>
+    <div><div class="k">Device types</div><div class="v">{% for kind, n in s.device_types.items() %}{{ n }} {{ kind }}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</div></div>
+  </div>
+</section>
+<section class="panel section">
+  <div class="panel-head"><h2>Devices</h2></div>
+  {% if result.hosts %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Device</th><th>Name</th><th>Hardware</th><th>Open ports</th><th></th></tr></thead>
+      <tbody>
+      {% for host in result.hosts %}
+        <tr>
+          <td><span class="row"><span class="device">{{ icon(device_icons.get(host.device_type, 'laptop')) }}</span>
+            <span><span class="mono">{{ host.ip }}</span><span class="sub">{{ host.device_type }}</span></span></span></td>
+          <td>{{ host.hostname or '-' }}{% if host.os %}<span class="sub">{{ host.os }}{% if host.os_accuracy %} ({{ host.os_accuracy }}% match){% endif %}</span>{% endif %}</td>
+          <td>{% if host.mac %}<span class="mono">{{ host.mac }}</span><span class="sub">{{ host.vendor or 'Unknown vendor' }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+          <td>{% if host.ports %}<span class="chips">{% for p in host.ports[:12] %}<span class="chip open" title="{{ p.service }} {{ p.product }}">{{ p.port }}</span>{% endfor %}{% if host.ports|length > 12 %}<span class="chip">+{{ host.ports|length - 12 }}</span>{% endif %}</span>{% elif result.mode == 'detailed' %}<span class="muted">None in the top 100</span>{% else %}<span class="muted">Not checked</span>{% endif %}</td>
+          <td class="right nowrap">{% if is_owner %}<a class="btn sm" href="{{ url_for('scans.vulnerability', target=host.ip) }}">Check for weaknesses</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h3>No device answered</h3><p>Check the range, or try a detailed profile: some devices ignore ping.</p></div>
+  {% endif %}
+</section>

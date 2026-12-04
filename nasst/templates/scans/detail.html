@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, status_badge %}
+{% set active = scan.status in ('queued', 'running') %}
+{% set done = scan.status == 'completed' and result %}
+{% block title %}{{ labels[scan.scan_type] }} of {{ scan.target }}{% endblock %}
+{% block crumb %}<div class="crumb"><a href="{{ url_for('scans.history') }}">Scan history</a>{{ icon('chevron-right', 'sm') }}<span>{{ labels[scan.scan_type] }}</span></div>{% endblock %}
+{% block heading %}<span class="target">{{ scan.target }}</span>{% endblock %}
+{% block lead %}<p class="row">{{ status_badge(scan.status) }}<span>{{ labels[scan.scan_type] }}, started {{ (scan.started_at or scan.created_at)|dt }}{% if not is_owner %} by {{ scan.owner }}{% endif %}</span></p>{% endblock %}
+{% block actions %}
+  {% if active %}
+    <form method="post" action="{{ url_for('scans.cancel', scan_id=scan.id) }}" data-confirm="Stop this scan? Results so far are discarded.">{{ csrf() }}
+      <button class="btn danger" type="submit">{{ icon('stop', 'sm') }} Cancel scan</button></form>
+  {% else %}
+    {% if done %}
+      {% if is_owner %}<button class="btn primary" type="button" data-open-dialog="report-dialog">{{ icon('report', 'sm') }} Save PDF report</button>{% endif %}
+      <a class="btn" href="{{ url_for('scans.export_csv', scan_id=scan.id) }}">{{ icon('download', 'sm') }} CSV</a>
+      <a class="btn" href="{{ url_for('scans.export_json', scan_id=scan.id) }}">{{ icon('download', 'sm') }} JSON</a>
+    {% endif %}
+    {% if is_owner %}
+    <form method="post" action="{{ url_for('scans.rerun', scan_id=scan.id) }}" data-confirm="Run this scan again with the same settings?">{{ csrf() }}
+      <button class="btn" type="submit">{{ icon('refresh', 'sm') }} Run again</button></form>
+    <form method="post" action="{{ url_for('scans.delete', scan_id=scan.id) }}" data-confirm="Delete this scan and its results? Saved PDF reports are kept.">{{ csrf() }}
+      <button class="btn danger" type="submit" aria-label="Delete scan">{{ icon('trash', 'sm') }}</button></form>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if active %}
+<section class="panel progress-card" data-scan-status="{{ url_for('scans.status', scan_id=scan.id) }}">
+  <div class="sweep"></div>
+  <h2>{{ 'Waiting for a free scan slot' if scan.status == 'queued' else 'Scan in progress' }}</h2>
+  <progress max="100" value="{{ scan.progress }}" aria-label="Scan progress"></progress>
+  <p class="row spread muted small"><span data-message aria-live="polite">{{ scan.message or 'Starting' }}</span><span><span data-percent>{{ scan.progress }}%</span>, <span data-elapsed>0:00</span> on this page</span></p>
+  <p class="muted small form-actions">You can leave this page. The scan keeps running and the result will be in your scan history.</p>
+</section>
+
+{% elif scan.status == 'failed' %}
+<section class="panel">
+  <div class="panel-body stack">
+    <div class="flash error">{{ icon('alert') }}<span><b>The scan did not finish.</b><br>{{ scan.error or 'No details were recorded.' }}</span></div>
+    <p class="muted small">Fix the cause and use Run again, or start a new scan with different settings.</p>
+  </div>
+</section>
+
+{% elif scan.status == 'cancelled' %}
+<section class="panel"><div class="empty"><h3>This scan was cancelled</h3><p>No results were kept. Use Run again to repeat it.</p></div></section>
+
+{% elif done %}
+  {% for note in result.notes %}<div class="note">{{ icon('info') }}<span>{{ note }}</span></div>{% endfor %}
+  {% if result.notes %}<div class="section"></div>{% endif %}
+  {% include 'scans/_result_' ~ scan.scan_type ~ '.html' %}
+{% endif %}
+{% endblock %}
+
+{% block dialogs %}
+{% if done and is_owner %}
+<dialog id="report-dialog" aria-labelledby="report-title">
+  <div class="dialog-head"><h2 id="report-title">Save PDF report</h2>
+    <button class="btn sm" type="button" data-close-dialog aria-label="Close">{{ icon('x', 'sm') }}</button></div>
+  <form class="dialog-body" method="post" action="{{ url_for('reports.create', scan_id=scan.id) }}">
+    {{ csrf() }}
+    <p class="muted small">The report is stored under Reports and can be downloaded any time.</p>
+    <label class="check"><input type="checkbox" name="protect" data-reveal="report-passwords" checked>
+      <span>Protect with a password<small>Encrypts the PDF with AES-256. Nobody, including administrators, can open it without the password.</small></span></label>
+    <div id="report-passwords" class="stack form-actions">
+      <label class="field"><span>Report password</span><input type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+      <label class="field"><span>Repeat the password</span><input type="password" name="confirm_password" maxlength="128" autocomplete="new-password" required></label>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">Save report</button>
+      <button class="btn" type="button" data-close-dialog>Cancel</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

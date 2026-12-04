@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge, scan_type as type_cell, outcome, pager %}
+{% block title %}Scan history{% endblock %}
+{% block lead %}<p>Every scan you have run. Results stay here until you delete them.</p>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <form class="filters" method="get" data-auto>
+      <label class="small muted" for="f-type">Show</label>
+      <select id="f-type" name="type" aria-label="Scan type">
+        <option value="">All scan types</option>
+        {% for key, label in labels.items() %}<option value="{{ key }}"{{ ' selected' if scan_type == key }}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="status" aria-label="Status">
+        <option value="">Any status</option>
+        {% for key in ['completed', 'running', 'failed', 'cancelled'] %}<option value="{{ key }}"{{ ' selected' if status == key }}>{{ key|capitalize }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn sm" type="submit">Apply</button></noscript>
+    </form>
+    <span class="muted small">{{ total }} scan{{ '' if total == 1 else 's' }}</span>
+  </div>
+  {% if scans %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Scan</th><th>Target</th><th>Status</th><th>Result</th><th>Started</th><th></th></tr></thead>
+      <tbody>
+      {% for scan in scans %}
+        <tr>
+          <td>{{ type_cell(scan.scan_type, labels) }}</td>
+          <td><a class="target" href="{{ url_for('scans.detail', scan_id=scan.id) }}">{{ scan.target }}</a></td>
+          <td>{{ status_badge(scan.status) }}</td>
+          <td>{{ outcome(scan.scan_type, scan.status, loads(scan.summary)) }}</td>
+          <td class="nowrap">{{ scan.created_at|dt }}</td>
+          <td class="right"><a class="btn sm" href="{{ url_for('scans.detail', scan_id=scan.id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page, pages, total, 'scans.history', noun='scan', type=scan_type, status=status) }}
+  {% else %}
+  <div class="empty"><h3>No scans match</h3><p>{% if scan_type or status %}Clear the filters, or start a new scan.{% else %}Start with a network discovery to see what is on your network.{% endif %}</p>
+    <a class="btn primary" href="{{ url_for('scans.network') }}">{{ icon('network', 'sm') }} Discover a network</a></div>
+  {% endif %}
+</section>
+{% endblock %}

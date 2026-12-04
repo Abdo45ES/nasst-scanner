@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% import 'scans/_form_parts.html' as parts with context %}
+{% from '_macros.html' import csrf %}
+{% block title %}Network discovery{% endblock %}
+{% block lead %}<p>Sweep a network range and list every device that answers, with its name, hardware vendor and likely type.</p>{% endblock %}
+{% block content %}
+{{ parts.engine_notes(nmap) }}
+<div class="grid split-form">
+  <section class="panel">
+    <div class="panel-head"><h2>New discovery</h2></div>
+    <form class="panel-body" method="post">
+      {{ csrf() }}
+      {{ parts.target_field(form, '192.168.1.0/24', 'A network (192.168.1.0/24), a range (192.168.1.10-50) or single addresses, separated by commas. Up to ' ~ '{:,}'.format(max_hosts) ~ ' addresses.') }}
+      <fieldset>
+        <legend>Depth</legend>
+        {% set mode = form.get('mode', 'quick') %}
+        <label class="choice"><input type="radio" name="mode" value="quick"{{ ' checked' if mode != 'detailed' }}>
+          <span><b>Quick sweep</b><small>Finds live hosts, names and MAC vendors. Seconds for a /24.</small></span></label>
+        <label class="choice"><input type="radio" name="mode" value="detailed"{{ ' checked' if mode == 'detailed' }}>
+          <span><b>Detailed profile</b><small>Also checks the 100 most common ports{{ ' and guesses the operating system' if nmap.privileged }} to classify each device. A few minutes.</small></span></label>
+      </fieldset>
+      {{ parts.consent(scope_private) }}
+      <div class="form-actions"><button class="btn primary" type="submit"{{ ' disabled' if not nmap.available }}>{{ icon('play', 'sm') }} Start discovery</button></div>
+    </form>
+  </section>
+  <div class="stack">
+    {% if not nmap.privileged %}
+    <div class="note">{{ icon('info') }}<span>The app runs without raw-socket privileges. Discovery still works, but MAC addresses, vendors and OS guesses need them. The README explains how to grant nmap the capability without running the web app as root.</span></div>
+    {% endif %}
+    {{ parts.recent_panel(recent, loads, 'network') }}
+  </div>
+</div>
+{% endblock %}
