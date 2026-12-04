@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Account and security{% endblock %}
+{% block content %}
+<div class="grid cols-2 section">
+  <section class="panel">
+    <div class="panel-head"><h2>Profile</h2></div>
+    <div class="kv">
+      <span>Username</span><span>{{ current_user.username }}</span>
+      <span>Email</span><span>{{ current_user.email }}</span>
+      <span>Role</span><span>{{ 'Administrator' if current_user.role == 'admin' else 'Analyst' }}</span>
+      <span>Member since</span><span>{{ current_user.created_at|dt('date') }}</span>
+      <span>Password changed</span><span>{{ current_user.password_changed_at|dt('date') }}</span>
+    </div>
+    <div class="panel-body"><a class="btn" href="{{ url_for('account.password') }}">{{ icon('key', 'sm') }} Change password</a></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Two-factor authentication</h2>
+      {% if two_factor_on %}<span class="badge ok">On</span>{% else %}<span class="badge warn">Off</span>{% endif %}</div>
+    <div class="panel-body stack">
+      {% if two_factor_on %}
+        <p>Signing in needs a code from your authenticator app. You have <b>{{ backup_left }}</b> unused backup code{{ '' if backup_left == 1 else 's' }}.</p>
+        <div class="row">
+          <button class="btn" type="button" data-open-dialog="codes-dialog">{{ icon('refresh', 'sm') }} New backup codes</button>
+          <button class="btn danger" type="button" data-open-dialog="disable-dialog">Turn off</button>
+        </div>
+      {% else %}
+        <p>Add a second step to sign-in: a 6-digit code from an authenticator app such as Google Authenticator, Microsoft Authenticator or Aegis.</p>
+        <div><a class="btn primary" href="{{ url_for('two_factor.setup') }}">{{ icon('shield-check', 'sm') }} Turn on two-factor authentication</a></div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="panel section">
+  <div class="panel-head"><h2>Signed-in devices</h2>
+    {% if sessions|length > 1 %}
+    <form method="post" action="{{ url_for('account.revoke_others') }}" data-confirm="Sign out every other device?">{{ csrf() }}
+      <button class="btn sm" type="submit">Sign out all others</button></form>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Browser</th><th>Address</th><th>Signed in</th><th>Last active</th><th></th></tr></thead>
+      <tbody>
+      {% for s in sessions %}
+        <tr>
+          <td>{{ (s.user_agent or 'Unknown browser')|truncate(70) }}</td>
+          <td class="mono">{{ s.ip }}</td>
+          <td class="nowrap">{{ s.created_at|dt }}</td>
+          <td class="nowrap">{{ s.last_seen_at|dt }}</td>
+          <td class="right">{% if s.id == current_session %}<span class="badge ok">This device</span>{% else %}
+            <form class="inline" method="post" action="{{ url_for('account.revoke_session', session_id=s.id) }}">{{ csrf() }}
+              <button class="btn sm" type="submit">Sign out</button></form>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block dialogs %}
+{% if two_factor_on %}
+<dialog id="codes-dialog" aria-labelledby="codes-title">
+  <div class="dialog-head"><h2 id="codes-title">New backup codes</h2><button class="btn sm" type="button" data-close-dialog aria-label="Close">{{ icon('x', 'sm') }}</button></div>
+  <form class="dialog-body" method="post" action="{{ url_for('two_factor.regenerate_backup_codes') }}">{{ csrf() }}
+    <p class="muted small">Your current backup codes stop working as soon as new ones are created.</p>
+    <label class="field form-actions"><span>Your password</span><input type="password" name="password" required autocomplete="current-password"></label>
+    <div class="form-actions"><button class="btn primary" type="submit">Create new codes</button><button class="btn" type="button" data-close-dialog>Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="disable-dialog" aria-labelledby="disable-title">
+  <div class="dialog-head"><h2 id="disable-title">Turn off two-factor authentication</h2><button class="btn sm" type="button" data-close-dialog aria-label="Close">{{ icon('x', 'sm') }}</button></div>
+  <form class="dialog-body" method="post" action="{{ url_for('two_factor.disable_route') }}">{{ csrf() }}
+    <p class="muted small">Your account will be protected by your password only.</p>
+    <label class="field form-actions"><span>Your password</span><input type="password" name="password" required autocomplete="current-password"></label>
+    <div class="form-actions"><button class="btn danger" type="submit">Turn off</button><button class="btn" type="button" data-close-dialog>Keep it on</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

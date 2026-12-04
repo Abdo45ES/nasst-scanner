@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Save your backup codes{% endblock %}
+{% block lead %}<p>{% if first_time %}Two-factor authentication is on. {% endif %}Each code signs you in once if you lose your phone. They are shown only now.</p>{% endblock %}
+{% block content %}
+<section class="panel grid split-form">
+  <div class="panel-body stack">
+    <div class="codes" id="codes">{% for code in codes %}<span>{{ code }}</span>{% endfor %}</div>
+    <div class="row no-print">
+      <button class="btn" type="button" data-copy="codes">{{ icon('copy', 'sm') }} <span>Copy codes</span></button>
+      <button class="btn" type="button" data-print>Print</button>
+      <a class="btn primary" href="{{ url_for('account.index') }}">I have saved them</a>
+    </div>
+    <p class="muted small">Keep them somewhere other than your phone, such as a password manager or a printed copy.</p>
+  </div>
+</section>
+{% endblock %}
