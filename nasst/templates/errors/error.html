@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} - NASST Scanner</title>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<main class="error-page">
+  <div>
+    <b>{{ code }}</b>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <p><a class="btn primary" href="{{ url_for('main.index') }}">Go to the dashboard</a></p>
+  </div>
+</main>
+</body>
+</html>
