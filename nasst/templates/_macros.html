@@ -1,0 +1,64 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro sev(level) %}<span class="sev {{ level }}">{{ level|capitalize }}</span>{% endmacro %}
+
+{% macro status_badge(status) %}
+<span class="badge {{ status }}">{{ {'queued': 'Queued', 'running': 'Running', 'completed': 'Completed', 'failed': 'Failed', 'cancelled': 'Cancelled'}.get(status, status) }}</span>
+{% endmacro %}
+
+{% macro scan_type(kind, labels) %}
+<span class="type">{{ icon({'network': 'network', 'port': 'ports', 'vulnerability': 'vulnerability'}[kind]) }}{{ labels[kind] }}</span>
+{% endmacro %}
+
+{# Segmented bar: one segment per severity, width proportional to its count. #}
+{% macro spectrum(counts, tall=false, label='Findings by severity') %}
+{% set order = ['critical', 'high', 'medium', 'low', 'info'] %}
+{% set ns = namespace(total=0, x=0.0, text=[]) %}
+{% for level in order %}{% set ns.total = ns.total + (counts.get(level, 0)|int) %}{% endfor %}
+{% for level in order %}{% if counts.get(level, 0)|int %}{% set ns.text = ns.text + [counts.get(level)|string ~ ' ' ~ level] %}{% endif %}{% endfor %}
+<svg class="spectrum{{ ' tall' if tall }}" role="img" aria-label="{{ label }}: {{ ns.text|join(', ') or 'none' }}" preserveAspectRatio="none">
+  {% if ns.total == 0 %}<rect class="seg-none" x="0" y="0" width="100%" height="100%"/>{% else %}
+  {% for level in order %}{% set n = counts.get(level, 0)|int %}{% if n %}
+  {% set w = 100.0 * n / ns.total %}<rect class="seg-{{ level }}" x="{{ '%.3f'|format(ns.x) }}%" y="0" width="{{ '%.3f'|format(w) }}%" height="100%"><title>{{ n }} {{ level }}</title></rect>{% set ns.x = ns.x + w %}
+  {% endif %}{% endfor %}{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro legend(counts) %}
+<div class="legend">
+  {% for level in ['critical', 'high', 'medium', 'low', 'info'] %}
+  <span><i class="dot {{ level }}"></i><b>{{ counts.get(level, 0) }}</b> {{ level }}</span>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# One-line outcome of a scan for tables. #}
+{% macro outcome(kind, status, summary) %}
+{% if status != 'completed' or not summary %}<span class="muted">-</span>
+{% elif kind == 'network' %}{{ summary.hosts_up }} host{{ '' if summary.hosts_up == 1 else 's' }} found
+{% elif kind == 'port' %}{{ summary.open_ports }} open port{{ '' if summary.open_ports == 1 else 's' }}<span class="sub">{{ summary.hosts_up }} host{{ '' if summary.hosts_up == 1 else 's' }} up</span>
+{% else %}<span class="sev {{ summary.rating_level }}">{{ summary.rating }}</span><span class="sub">{{ summary.findings }} finding{{ '' if summary.findings == 1 else 's' }}</span>
+{% endif %}
+{% endmacro %}
+
+{% macro pager(page, pages, total, endpoint, noun='row') %}
+{% if pages > 1 %}
+<div class="pager">
+  <span>Page {{ page }} of {{ pages }} ({{ total }} {{ noun }}s)</span>
+  <span class="row">
+    {% if page > 1 %}<a class="btn sm" href="{{ url_for(endpoint, page=page - 1, **kwargs) }}">{{ icon('chevron-left', 'sm') }} Newer</a>{% endif %}
+    {% if page < pages %}<a class="btn sm" href="{{ url_for(endpoint, page=page + 1, **kwargs) }}">Older {{ icon('chevron-right', 'sm') }}</a>{% endif %}
+  </span>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro password_rules(input_id) %}
+<ul class="rules" data-password-rules="{{ input_id }}">
+  <li data-rule="length">12 characters or more</li>
+  <li data-rule="upper">An uppercase letter</li>
+  <li data-rule="lower">A lowercase letter</li>
+  <li data-rule="digit">A number</li>
+  <li data-rule="symbol">A symbol</li>
+</ul>
+{% endmacro %}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - NASST Scanner</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+{% from '_macros.html' import csrf %}
+{% set ep = request.endpoint or '' %}
+{% macro nav(endpoint, icon_name, label, match=None) %}
+<a href="{{ url_for(endpoint) }}"{% if ep == endpoint or (match and ep.startswith(match)) %} aria-current="page"{% endif %}>{{ icon(icon_name) }}<span>{{ label }}</span></a>
+{% endmacro %}
+<div class="shell">
+  <aside class="rail" id="rail">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-mark">{{ icon('shield-check') }}</span>
+      <span>NASST<small>Network security scanner</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      {{ nav('main.dashboard', 'dashboard', 'Dashboard') }}
+      <div class="nav-label">Scan</div>
+      {{ nav('scans.network', 'network', 'Network discovery') }}
+      {{ nav('scans.ports', 'ports', 'Port scan') }}
+      {{ nav('scans.vulnerability', 'vulnerability', 'Vulnerability scan') }}
+      <div class="nav-label">Results</div>
+      <a href="{{ url_for('scans.history') }}"{% if ep in ('scans.history', 'scans.detail') %} aria-current="page"{% endif %}>{{ icon('history') }}<span>Scan history</span></a>
+      {{ nav('reports.index', 'report', 'Reports') }}
+      {% if current_user.role == 'admin' %}
+      <div class="nav-label">Administration</div>
+      {{ nav('admin.overview', 'settings', 'Overview') }}
+      {{ nav('admin.users', 'users', 'Users') }}
+      {{ nav('admin.scans', 'list', 'All scans') }}
+      {{ nav('admin.audit_log', 'eye', 'Audit log') }}
+      {% endif %}
+    </nav>
+    <div class="rail-foot">
+      <a class="who" href="{{ url_for('account.index') }}" title="Account and security settings">
+        <span class="avatar">{{ current_user.username[0]|upper }}</span>
+        <span class="grow">
+          <span class="who-name">{{ current_user.username }}</span>
+          <span class="who-role">{{ 'Administrator' if current_user.role == 'admin' else 'Analyst' }}</span>
+        </span>
+      </a>
+      <div class="rail-actions">
+        <button class="btn sm" type="button" data-theme-toggle title="Switch between light and dark">{{ icon('sun', 'sm') }} Theme</button>
+        <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}
+          <button class="btn sm grow" type="submit">{{ icon('logout', 'sm') }} Sign out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        {% block crumb %}{% endblock %}
+        <div class="row">
+          <button class="btn sm menu-btn" type="button" data-menu aria-label="Open menu">{{ icon('menu') }}</button>
+          <h1>{% block heading %}{{ self.title() }}{% endblock %}</h1>
+        </div>
+        {% block lead %}{% endblock %}
+      </div>
+      <div class="row no-print">{% block actions %}{% endblock %}</div>
+    </header>
+    <main class="content" id="content">
+      {% include '_flashes.html' %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="foot">NASST Scanner {{ app_version }}. Scan only systems you own or have written permission to test.</footer>
+  </div>
+</div>
+{% block dialogs %}{% endblock %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

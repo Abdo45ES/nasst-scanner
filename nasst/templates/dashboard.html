@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import spectrum, legend, status_badge, scan_type, outcome %}
+{% block title %}Dashboard{% endblock %}
+{% block lead %}<p>Signed in as {{ current_user.username }}. Findings below come from your most recent vulnerability scan of each target.</p>{% endblock %}
+{% block actions %}
+<a class="btn primary" href="{{ url_for('scans.vulnerability') }}">{{ icon('plus', 'sm') }} New vulnerability scan</a>
+{% endblock %}
+{% block content %}
+{% if not two_factor_on %}
+<div class="flashes"><div class="flash warning">{{ icon('alert') }}<span>Your account is protected by a password only. <a href="{{ url_for('two_factor.setup') }}">Turn on two-factor authentication</a>.</span></div></div>
+{% endif %}
+{% if not nmap.available %}
+<div class="flashes"><div class="flash error">{{ icon('alert') }}<span>nmap is not installed on this server, so scans cannot run. Install it with <code>sudo apt install nmap</code> and restart the app.</span></div></div>
+{% endif %}
+
+<div class="grid split section">
+  <div class="stack">
+  <section class="panel">
+    <div class="panel-head"><h2>Open findings</h2>
+      {% if posture.assessed %}<span class="muted small">{{ posture.assessed }} target{{ '' if posture.assessed == 1 else 's' }} assessed</span>{% endif %}
+    </div>
+    <div class="panel-body">
+      {% if not posture.assessed %}
+        <p class="verdict">No vulnerability scans yet</p>
+        <p class="muted">Run a vulnerability scan to see which services are weak or exposed.</p>
+        <p class="form-actions"><a class="btn" href="{{ url_for('scans.vulnerability') }}">{{ icon('vulnerability', 'sm') }} Scan a host</a></p>
+      {% else %}
+        {% if posture.worst %}
+        {% set n = posture.totals[posture.worst] %}
+        <p class="verdict {{ posture.worst }}">{{ n }} {{ posture.worst }}-severity finding{{ '' if n == 1 else 's' }} to fix</p>
+        <p class="muted">{{ posture.total }} finding{{ '' if posture.total == 1 else 's' }} in total across your assessed targets.</p>
+        {% else %}
+        <p class="verdict low">Nothing above informational</p>
+        <p class="muted">The checks found no weaknesses on your assessed targets.</p>
+        {% endif %}
+        <div class="form-actions">{{ spectrum(posture.totals, tall=true) }}</div>
+        {{ legend(posture.totals) }}
+      {% endif %}
+    </div>
+    {% if posture.targets %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Target</th><th>Rating</th><th>Severity mix</th><th>Scanned</th></tr></thead>
+        <tbody>
+        {% for item in posture.targets %}
+          <tr>
+            <td><a class="target" href="{{ url_for('scans.detail', scan_id=item.id) }}">{{ item.target }}</a></td>
+            <td><span class="sev {{ item.rating_level }}">{{ item.rating }}</span></td>
+            <td>{{ spectrum(item.severity) }}<span class="sub">{{ item.findings }} finding{{ '' if item.findings == 1 else 's' }}</span></td>
+            <td class="nowrap">{{ item.finished_at|dt }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Scans in the last 14 days</h2><span class="muted small">{{ activity.total }} scan{{ '' if activity.total == 1 else 's' }}</span></div>
+    <div class="panel-body">
+      {% set slot = 700 / activity.days|length %}
+      <svg class="chart" viewBox="0 0 700 150" role="img" aria-label="Scans per day for the last 14 days, {{ activity.total }} in total">
+        <line class="axis" x1="0" y1="120.5" x2="700" y2="120.5"/>
+        {% for day in activity.days %}
+          {% set x = loop.index0 * slot + slot * 0.2 %}
+          {% set ns = namespace(y=120.0) %}
+          {% for kind in ['network', 'port', 'vulnerability'] %}{% if day[kind] %}
+            {% set h = 108.0 * day[kind] / activity.max %}{% set ns.y = ns.y - h %}
+            <rect class="bar-{{ kind }}" x="{{ '%.1f'|format(x) }}" y="{{ '%.1f'|format(ns.y) }}" width="{{ '%.1f'|format(slot * 0.6) }}" height="{{ '%.1f'|format(h - 1 if h > 2 else h) }}" rx="2"><title>{{ day.label }}: {{ day[kind] }} {{ labels[kind]|lower }}{{ '' if day[kind] == 1 else 's' }}</title></rect>
+          {% endif %}{% endfor %}
+          {% if day.total %}<text x="{{ '%.1f'|format(x + slot * 0.3) }}" y="{{ '%.1f'|format(ns.y - 5) }}" text-anchor="middle">{{ day.total }}</text>{% endif %}
+          {% if loop.index0 % 2 == 1 or loop.last %}<text x="{{ '%.1f'|format(x + slot * 0.3) }}" y="140" text-anchor="middle">{{ day.label }}</text>{% endif %}
+        {% endfor %}
+      </svg>
+      <div class="legend">
+        {% for kind in ['network', 'port', 'vulnerability'] %}<span><i class="dot {{ kind }}"></i>{{ labels[kind] }}</span>{% endfor %}
+      </div>
+    </div>
+  </section>
+  </div>
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>Start a scan</h2></div>
+      <div class="panel-body flush">
+        {% for endpoint, ic, name, text in [
+          ('scans.network', 'network', 'Network discovery', 'Find the devices on a network range.'),
+          ('scans.ports', 'ports', 'Port scan', 'List open ports and the services behind them.'),
+          ('scans.vulnerability', 'vulnerability', 'Vulnerability scan', 'Check services for weaknesses and known CVEs.')] %}
+        <a class="host-head" href="{{ url_for(endpoint) }}">
+          <span class="device">{{ icon(ic) }}</span>
+          <span class="grow"><b>{{ name }}</b><span class="sub muted small">{{ text }}</span></span>
+          {{ icon('chevron-right', 'sm') }}
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>This server</h2></div>
+      <div class="kv small">
+        <span>Scan engine</span><span>{% if nmap.available %}nmap {{ nmap.version }}{% else %}<span class="badge bad">nmap missing</span>{% endif %}</span>
+        <span>Privileges</span><span>{% if nmap.privileged %}Raw sockets (SYN, UDP, OS detection){% else %}Unprivileged (TCP connect only){% endif %}</span>
+        <span>Allowed targets</span><span>{{ 'Private networks' if scope_private else 'Any address' }}</span>
+        <span>CVE lookup</span><span>{{ 'On (NVD)' if cve_enabled else 'Off' }}</span>
+        <span>Two-factor</span><span>{% if two_factor_on %}<span class="badge ok">On</span>{% else %}<a href="{{ url_for('two_factor.setup') }}">Turn on</a>{% endif %}</span>
+      </div>
+    </section>
+  <section class="panel">
+    <div class="panel-head"><h2>All time</h2></div>
+    <div class="grid cols-2 flush">
+      <div class="figure"><b>{{ total }}</b><span>scans run</span></div>
+      <div class="figure"><b>{{ reports }}</b><span>saved reports</span></div>
+      <div class="figure"><b>{{ by_type.network }}</b><span>network discoveries</span></div>
+      <div class="figure"><b>{{ by_type.port }}</b><span>port scans</span></div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<section class="panel section">
+  <div class="panel-head"><h2>Recent scans</h2><a class="small" href="{{ url_for('scans.history') }}">View all</a></div>
+  {% if recent %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Scan</th><th>Target</th><th>Status</th><th>Result</th><th>Started</th></tr></thead>
+      <tbody>
+      {% for scan in recent %}
+        <tr>
+          <td>{{ scan_type(scan.scan_type, labels) }}</td>
+          <td><a class="target" href="{{ url_for('scans.detail', scan_id=scan.id) }}">{{ scan.target }}</a></td>
+          <td>{{ status_badge(scan.status) }}</td>
+          <td>{{ outcome(scan.scan_type, scan.status, loads(scan.summary)) }}</td>
+          <td class="nowrap">{{ scan.created_at|dt }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h3>No scans yet</h3><p>Start with a network discovery to see what is on your network.</p>
+    <a class="btn primary" href="{{ url_for('scans.network') }}">{{ icon('network', 'sm') }} Discover a network</a></div>
+  {% endif %}
+</section>
+{% endblock %}
