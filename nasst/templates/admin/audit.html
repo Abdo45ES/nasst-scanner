@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import pager %}
+{% block title %}Audit log{% endblock %}
+{% block lead %}<p>Sign-ins, scans, reports and account changes, newest first.</p>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <form class="filters" method="get">
+      <input type="search" name="q" value="{{ query }}" placeholder="User, event or address" aria-label="Search the audit log" maxlength="60">
+      <button class="btn sm" type="submit">{{ icon('search', 'sm') }} Search</button>
+      {% if query %}<a class="small" href="{{ url_for('admin.audit_log') }}">Clear</a>{% endif %}
+    </form>
+    <span class="muted small">{{ total }} event{{ '' if total == 1 else 's' }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>Who</th><th>Event</th><th>Details</th><th>Address</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr><td class="nowrap">{{ e.created_at|dt }}</td><td>{{ e.username or '-' }}</td>
+          <td><span class="badge {{ 'bad' if 'failed' in e.action or 'locked' in e.action else '' }}">{{ e.action }}</span></td>
+          <td>{{ e.detail }}</td><td class="mono">{{ e.ip or '-' }}</td></tr>
+      {% else %}
+        <tr><td colspan="5" class="empty">No events match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page, pages, total, 'admin.audit_log', noun='event', q=query) }}
+</section>
+{% endblock %}

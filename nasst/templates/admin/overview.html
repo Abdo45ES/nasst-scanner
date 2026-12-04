@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Administration{% endblock %}
+{% block lead %}<p>Accounts, scan activity and settings for this server.</p>{% endblock %}
+{% block content %}
+<section class="panel section">
+  <div class="grid cols-4 flush">
+    <div class="figure"><b>{{ stats.active_users }}</b><span>active accounts</span><small>{{ stats.users }} in total, {{ stats.with_2fa }} with two-factor</small></div>
+    <div class="figure"><b>{{ stats.scans }}</b><span>scans</span><small>{{ stats.scans_week }} this week, {{ stats.scans_running }} running now</small></div>
+    <div class="figure"><b>{{ stats.failed_logins }}</b><span>failed sign-ins, 24 hours</span><small>{{ stats.sessions }} active session{{ '' if stats.sessions == 1 else 's' }}</small></div>
+    <div class="figure"><b>{{ stats.reports }}</b><span>saved reports</span><small>across all accounts</small></div>
+  </div>
+</section>
+<div class="grid split section">
+  <section class="panel">
+    <div class="panel-head"><h2>Latest activity</h2><a class="small" href="{{ url_for('admin.audit_log') }}">Open audit log</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>When</th><th>Who</th><th>Event</th><th>Address</th></tr></thead>
+        <tbody>
+        {% for e in events %}
+          <tr><td class="nowrap">{{ e.created_at|dt }}</td><td>{{ e.username or '-' }}</td>
+            <td>{{ e.detail or e.action }}<span class="sub mono">{{ e.action }}</span></td><td class="mono">{{ e.ip or '-' }}</td></tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">Nothing recorded yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Settings in effect</h2></div>
+    <div class="kv small">
+      <span>Scan engine</span><span>{% if nmap.available %}nmap {{ nmap.version }}, {{ 'raw sockets' if nmap.privileged else 'unprivileged' }}{% else %}<span class="badge bad">nmap missing</span>{% endif %}</span>
+      {% for label, value in settings %}<span>{{ label }}</span><span>{{ value }}</span>{% endfor %}
+    </div>
+    <div class="panel-body small muted">Change these in the <code>.env</code> file and restart the app.</div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Users{% endblock %}
+{% block lead %}<p>New accounts get a temporary password that must be changed at first sign-in.</p>{% endblock %}
+{% block actions %}<button class="btn primary" type="button" data-open-dialog="create-dialog">{{ icon('plus', 'sm') }} Add user</button>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Account</th><th>Role</th><th>Two-factor</th><th class="num">Scans</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td><b>{{ u.username }}</b>{% if u.id == current_user.id %} <span class="muted">(you)</span>{% endif %}
+            {% if not u.is_active %} <span class="badge bad">Disabled</span>{% endif %}
+            {% if u.must_change_password %} <span class="badge warn">Temporary password</span>{% endif %}
+            <span class="sub">{{ u.email }}</span></td>
+          <td>{{ 'Administrator' if u.role == 'admin' else 'Analyst' }}</td>
+          <td>{% if u.two_factor %}<span class="badge ok">On</span>{% else %}<span class="badge">Off</span>{% endif %}</td>
+          <td class="num">{{ u.scan_count }}</td>
+          <td class="nowrap">{{ u.last_login_at|dt }}</td>
+          <td class="right nowrap">
+            <button class="btn sm" type="button" data-open-dialog="edit-dialog" data-id="{{ u.id }}" data-name="{{ u.username }}" data-email="{{ u.email }}" data-role="{{ u.role }}" data-active="{{ u.is_active }}" data-twofactor="{{ u.two_factor }}">Manage</button>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block dialogs %}
+<dialog id="create-dialog" aria-labelledby="create-title">
+  <div class="dialog-head"><h2 id="create-title">Add user</h2><button class="btn sm" type="button" data-close-dialog aria-label="Close">{{ icon('x', 'sm') }}</button></div>
+  <form class="dialog-body" method="post" action="{{ url_for('admin.create') }}">{{ csrf() }}
+    <label class="field"><span>Username</span><input type="text" name="username" required minlength="3" maxlength="32" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
+    <label class="field"><span>Email</span><input type="email" name="email" required maxlength="254" autocomplete="off"></label>
+    <label class="field"><span>Role</span><select name="role"><option value="user">Analyst: runs scans, sees own results</option><option value="admin">Administrator: also manages users and sees all scans</option></select></label>
+    <div class="form-actions"><button class="btn primary" type="submit">Create account</button><button class="btn" type="button" data-close-dialog>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="edit-dialog" aria-labelledby="edit-title">
+  <div class="dialog-head"><h2 id="edit-title">Manage <span data-fill="name"></span></h2><button class="btn sm" type="button" data-close-dialog aria-label="Close">{{ icon('x', 'sm') }}</button></div>
+  <div class="dialog-body">
+    <form method="post" action="{{ url_for('admin.update') }}">{{ csrf() }}
+      <input type="hidden" name="user_id" data-fill="id">
+      <label class="field"><span>Email</span><input type="email" name="email" data-fill="email" required maxlength="254"></label>
+      <label class="field"><span>Role</span><select name="role" data-fill="role"><option value="user">Analyst</option><option value="admin">Administrator</option></select></label>
+      <label class="check"><input type="checkbox" name="is_active" data-fill="active"><span>Account is active<small>Disabled accounts cannot sign in and are signed out at once.</small></span></label>
+      <div class="form-actions"><button class="btn primary" type="submit">Save changes</button></div>
+    </form>
+    <hr class="hidden">
+    <div class="form-actions">
+      <form method="post" action="{{ url_for('admin.reset_password') }}" data-confirm="Set a temporary password for this account? The user is signed out everywhere.">{{ csrf() }}
+        <input type="hidden" name="user_id" data-fill="id"><button class="btn" type="submit">{{ icon('key', 'sm') }} Reset password</button></form>
+      <form method="post" action="{{ url_for('admin.reset_two_factor') }}" data-confirm="Turn off two-factor authentication for this account?">{{ csrf() }}
+        <input type="hidden" name="user_id" data-fill="id"><button class="btn" type="submit">Turn off 2FA</button></form>
+      <form method="post" action="{{ url_for('admin.delete') }}" data-confirm="Delete this account with all its scans and reports? This cannot be undone.">{{ csrf() }}
+        <input type="hidden" name="user_id" data-fill="id"><button class="btn danger" type="submit">{{ icon('trash', 'sm') }} Delete</button></form>
+    </div>
+  </div>
+</dialog>
+{% endblock %}
