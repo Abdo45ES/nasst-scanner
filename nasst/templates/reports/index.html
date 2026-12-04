@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Reports{% endblock %}
+{% block lead %}<p>PDF reports you saved from scan results. Only you can download them.</p>{% endblock %}
+{% block content %}
+<section class="panel">
+  {% if reports %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Report</th><th>Protection</th><th class="num">Size</th><th>Saved</th><th></th></tr></thead>
+      <tbody>
+      {% for report in reports %}
+        <tr>
+          <td>{{ icon('report') }} {{ report.title }}{% if report.id == fresh %} <span class="badge ok">New</span>{% endif %}
+            <span class="sub mono">{{ report.filename }}</span></td>
+          <td>{% if report.encrypted %}<span class="badge ok">{{ icon('lock', 'sm') }} Password, AES-256</span>{% else %}<span class="badge warn">None</span>{% endif %}</td>
+          <td class="num nowrap">{{ report.size|filesize }}</td>
+          <td class="nowrap">{{ report.created_at|dt }}</td>
+          <td class="right nowrap">
+            <a class="btn sm" href="{{ url_for('reports.download', report_id=report.id) }}">{{ icon('download', 'sm') }} Download</a>
+            {% if report.scan_id %}<a class="btn sm" href="{{ url_for('scans.detail', scan_id=report.scan_id) }}">Open scan</a>{% endif %}
+            <form class="inline" method="post" action="{{ url_for('reports.delete', report_id=report.id) }}" data-confirm="Delete this report? This cannot be undone.">{{ csrf() }}
+              <button class="btn sm danger" type="submit" aria-label="Delete report">{{ icon('trash', 'sm') }}</button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h3>No reports saved</h3><p>Open a finished scan and choose "Save PDF report".</p>
+    <a class="btn primary" href="{{ url_for('scans.history') }}">{{ icon('history', 'sm') }} Open scan history</a></div>
+  {% endif %}
+</section>
+{% endblock %}
